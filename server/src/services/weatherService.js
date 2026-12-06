@@ -1,0 +1,54 @@
+import axios from 'axios';
+import NodeCache from 'node-cache';
+
+const weatherCache = new NodeCache({ stdTTL: 1800 });
+
+export const getAreaWeather = async (area) => {
+  if (!area) return { available: false, message: 'Forecast unavailable' };
+
+  const key = area.trim().toLowerCase();
+  const cached = weatherCache.get(key);
+  if (cached) return cached;
+
+  try {
+    const geoRes = await axios.get('https://geocoding-api.open-meteo.com/v1/search', {
+      params: { name: area, count: 1, language: 'en', format: 'json' },
+      timeout: 3000,
+    });
+
+    const place = geoRes.data.results?.[0];
+    if (!place) return { available: false, message: 'Forecast unavailable' };
+
+    const forecastRes = await axios.get('https://api.open-meteo.com/v1/forecast', {
+      params: {
+        latitude: place.latitude,
+        longitude: place.longitude,
+        daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+        timezone: 'auto',
+        forecast_days: 7,
+      },
+      timeout: 3000,
+    });
+
+    const d = forecastRes.data.daily;
+    const days = d.time.map((date, idx) => ({
+      date,
+      tempMax: d.temperature_2m_max[idx],
+      tempMin: d.temperature_2m_min[idx],
+      rainChance: d.precipitation_probability_max[idx],
+    }));
+
+    const result = {
+      available: true,
+      area: place.name,
+      days,
+      fetchedAt: new Date().toISOString(),
+      limitations: '7-day area forecast via Open-Meteo; farm-level microclimate may vary.',
+    };
+
+    weatherCache.set(key, result);
+    return result;
+  } catch {
+    return { available: false, message: 'Forecast unavailable' };
+  }
+};

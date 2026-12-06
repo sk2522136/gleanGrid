@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  
+}
+
+enum Role {
+  ADMIN
+  VERIFIER
+  VENDOR
+  BUYER
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum MovementType {
+  INITIAL
+  RESERVE
+  SALE
+  RELEASE
+  ADJUSTMENT
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  vendorProfile     VendorProfile?      @relation("VendorOwner")
+  reviewedVendors   VendorProfile[]     @relation("VendorReviewer")
+  orders            Order[]             @relation("BuyerOrders")
+  inventoryMovements InventoryMovement[]
+  notifications     Notification[]
+  notes             Note[]
+
+  @@map("users")
+}
+
+model VendorProfile {
+  id                 Int                @id @default(autoincrement())
+  userId             Int                @unique @map("user_id")
+  farmName           String             @map("farm_name")
+  area               String
+  verificationStatus VerificationStatus @default(UNVERIFIED) @map("verification_status")
+  reviewedBy         Int?               @map("reviewed_by")
+
+  user      User                   @relation("VendorOwner", fields: [userId], references: [id])
+  reviewer  User?                  @relation("VendorReviewer", fields: [reviewedBy], references: [id])
+  documents VerificationDocument[]
+  listings  Listing[]
+  slots     PickupSlot[]
+  notes     Note[]
+
+  @@map("vendor_profiles")
+}
+
+model VerificationDocument {
+  id              Int      @id @default(autoincrement())
+  vendorProfileId Int      @map("vendor_profile_id")
+  documentType    String   @map("document_type")
+  filePath        String   @map("file_path")
+  uploadedAt      DateTime @default(now()) @map("uploaded_at")
+
+  vendorProfile VendorProfile @relation(fields: [vendorProfileId], references: [id])
+
+  @@map("verification_documents")
+}
+
+model Listing {
+  id               Int      @id @default(autoincrement())
+  vendorProfileId  Int      @map("vendor_profile_id")
+  produceType      String   @map("produce_type")
+  grade            String
+  quantityTotal    Float    @map("quantity_total")
+  quantityReserved Float    @default(0) @map("quantity_reserved")
+  unit             String
+  harvestDate      DateTime @map("harvest_date")
+  price            Float
+  pickupArea       String   @map("pickup_area")
+  imageUrl         String?  @map("image_url")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  vendorProfile VendorProfile       @relation(fields: [vendorProfileId], references: [id])
+  movements     InventoryMovement[]
+  orders        Order[]
+  orderItems    OrderItem[]
+
+  @@map("listings")
+}
+
+model InventoryMovement {
+  id           Int          @id @default(autoincrement())
+  listingId    Int          @map("listing_id")
+  movementType MovementType @map("movement_type")
+  quantity     Float
+  reason       String
+  createdBy    Int          @map("created_by")
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  listing Listing @relation(fields: [listingId], references: [id])
+  user    User    @relation(fields: [createdBy], references: [id])
+
+  @@map("inventory_movements")
+}
+
+model PickupSlot {
+  id              Int      @id @default(autoincrement())
+  vendorProfileId Int      @map("vendor_profile_id")
+  slotStart       DateTime @map("slot_start")
+  slotEnd         DateTime @map("slot_end")
+  capacity        Int
+  bookedCount     Int      @default(0) @map("booked_count")
+
+  vendorProfile VendorProfile @relation(fields: [vendorProfileId], references: [id])
+  orders        Order[]
+
+  @@map("pickup_slots")
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  buyerId      Int         @map("buyer_id")
+  listingId    Int         @map("listing_id")
+  pickupSlotId Int?        @map("pickup_slot_id")
+  quantity     Float
+  status       OrderStatus @default(PENDING)
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  buyer      User        @relation("BuyerOrders", fields: [buyerId], references: [id])
+  listing    Listing     @relation(fields: [listingId], references: [id])
+  pickupSlot PickupSlot? @relation(fields: [pickupSlotId], references: [id])
+  items      OrderItem[]
+  notes      Note[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int   @id @default(autoincrement())
+  orderId   Int   @map("order_id")
+  listingId Int   @map("listing_id")
+  quantity  Float
+  unitPrice Float @map("unit_price")
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  listing Listing @relation(fields: [listingId], references: [id])
+
+  @@map("order_items")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  message   String
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
+
+model Note {
+  id              Int      @id @default(autoincrement())
+  authorId        Int      @map("author_id")
+  vendorProfileId Int?     @map("vendor_profile_id")
+  orderId         Int?     @map("order_id")
+  content         String
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  author        User           @relation(fields: [authorId], references: [id])
+  vendorProfile VendorProfile? @relation(fields: [vendorProfileId], references: [id])
+  order         Order?         @relation(fields: [orderId], references: [id])
+
+  @@map("notes")
+}
