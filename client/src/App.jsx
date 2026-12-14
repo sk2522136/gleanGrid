@@ -1,10 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/authContext';
 import ProtectedRoute from './components/protectedRoute';
-import HomePage from './pages/homePage';
-import MarketplacePage from './pages/marketplacePage';
-import ProductPage from './pages/productPage';
-import AuthPage from './pages/authPage';
+import HomePage from "./pages/HomePage";
+import MarketplacePage from "./pages/MarketplacePage";
+import ProductPage from "./pages/ProductPage";
+import AuthPage from "./pages/AuthPage";
 import BuyerDashboard from './pages/buyerDashboard';
 import VendorDashboard from './pages/vendorDashboard';
 import VerifierDashboard from './pages/verifierDashboard';
