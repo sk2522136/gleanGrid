@@ -3,21 +3,27 @@ import bcrypt from 'bcrypt';
 import prisma from '../src/utils/prisma.js';
 
 async function main() {
+  // Wipe all tables and reset auto-increment IDs to 1
+  await prisma.$executeRawUnsafe(`
+    TRUNCATE TABLE
+      notes,
+      notifications,
+      order_items,
+      orders,
+      pickup_slots,
+      inventory_movements,
+      listings,
+      verification_documents,
+      vendor_profiles,
+      users
+    RESTART IDENTITY CASCADE;
+  `);
+
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@gleangrid.com';
   const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@12345';
-
-  const existing = await prisma.user.findUnique({
-    where: { email: adminEmail },
-  });
-
-  if (existing) {
-    console.log('Admin account already exists:', adminEmail);
-    return;
-  }
-
   const passwordHash = await bcrypt.hash(adminPassword, 10);
 
-  const admin = await prisma.user.create({
+  await prisma.user.create({
     data: {
       name: 'System Administrator',
       email: adminEmail,
@@ -26,7 +32,7 @@ async function main() {
     },
   });
 
-  console.log('Seeded Admin account:', admin.email);
+  console.log('Database wiped and re-seeded with Admin:', adminEmail);
 }
 
 main()

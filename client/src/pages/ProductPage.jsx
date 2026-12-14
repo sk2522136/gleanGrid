@@ -1,4 +1,3 @@
-// client/src/pages/productPage.jsx
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, MapPin, Wheat } from 'lucide-react';
@@ -7,7 +6,6 @@ import ReservePanel from '../components/ReservePanel';
 import ForecastPanel from '../components/ForecastPanel';
 import VerifiedBadge from '../components/VerifiedBadge';
 import axiosClient from '../api/axiosClient';
-import { getProduceImage } from '../utils/produceImage';
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -54,12 +52,14 @@ export default function ProductPage() {
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <div className="plate overflow-hidden rounded-[2rem]">
-              <img
-                src={getProduceImage(p)}
-                alt={p.produceType}
-                className="aspect-[16/10] w-full object-cover"
-              />
+            <div className="plate overflow-hidden rounded-[2rem] bg-[#EEF2E6]">
+              {p.imageUrl && (
+                <img
+                  src={p.imageUrl}
+                  alt={p.produceType}
+                  className="aspect-[16/10] w-full object-cover"
+                />
+              )}
             </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">

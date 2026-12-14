@@ -10,6 +10,7 @@ export const createListingWithLedger = async ({
   harvestDate,
   price,
   pickupArea,
+  imageUrl,
 }) => {
   return prisma.$transaction(async (tx) => {
     const listing = await tx.listing.create({
@@ -105,5 +106,45 @@ export const findListingsByVendor = (vendorProfileId) => {
   return prisma.listing.findMany({
     where: { vendorProfileId },
     orderBy: { createdAt: 'desc' },
+  });
+};
+
+
+export const adjustListingStock = async ({ listingId, userId, addQuantity, reason }) => {
+  return prisma.$transaction(async (tx) => {
+    const listing = await tx.listing.findUnique({
+      where: { id: listingId },
+      include: { vendorProfile: true },
+    });
+
+    if (!listing || listing.vendorProfile.userId !== userId) {
+      const err = new Error('Listing not found or forbidden');
+      err.status = 403;
+      throw err;
+    }
+
+    const nextTotal = listing.quantityTotal + addQuantity;
+    if (nextTotal < listing.quantityReserved) {
+      const err = new Error('Total stock cannot be less than reserved stock');
+      err.status = 400;
+      throw err;
+    }
+
+    const updated = await tx.listing.update({
+      where: { id: listingId },
+      data: { quantityTotal: nextTotal },
+    });
+
+    await tx.inventoryMovement.create({
+      data: {
+        listingId,
+        movementType: 'ADJUSTMENT',
+        quantity: Math.abs(addQuantity),
+        reason: reason || (addQuantity >= 0 ? 'Stock added by vendor' : 'Stock reduced by vendor'),
+        createdBy: userId,
+      },
+    });
+
+    return updated;
   });
 };

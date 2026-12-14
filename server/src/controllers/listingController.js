@@ -2,8 +2,17 @@ import * as listingService from '../services/listingService.js';
 
 export const create = async (req, res, next) => {
   try {
-    const listing = await listingService.createListing(req.user.userId, req.body);
+    const listing = await listingService.createListing(req.user.userId, req.body, req.file);
     res.status(201).json({ listing });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const adjustStock = async (req, res, next) => {
+  try {
+    const listing = await listingService.updateStock(req.user.userId, req.params.id, req.body);
+    res.json({ listing });
   } catch (err) {
     next(err);
   }

@@ -3,11 +3,13 @@ import {
   searchListings,
   findListingById,
   findListingsByVendor,
+  adjustListingStock,
 } from '../models/listingModel.js';
 import { findVendorByUserId } from '../models/verificationModel.js';
 import { getAreaWeather } from './weatherService.js';
+import { uploadToCloudinary } from './uploadService.js';
 
-export const createListing = async (userId, payload) => {
+export const createListing = async (userId, payload, file) => {
   const vendorProfile = await findVendorByUserId(userId);
   if (!vendorProfile) {
     const err = new Error('Vendor profile not found');
@@ -21,10 +23,25 @@ export const createListing = async (userId, payload) => {
     throw err;
   }
 
+  let imageUrl = payload.imageUrl || null;
+  if (file) {
+    imageUrl = await uploadToCloudinary(file.buffer, 'gleangrid/listings');
+  }
+
   return createListingWithLedger({
     vendorProfileId: vendorProfile.id,
     userId,
     ...payload,
+    imageUrl,
+  });
+};
+
+export const updateStock = (userId, listingId, { addQuantity, reason }) => {
+  return adjustListingStock({
+    listingId: Number(listingId),
+    userId,
+    addQuantity: Number(addQuantity),
+    reason,
   });
 };
 
