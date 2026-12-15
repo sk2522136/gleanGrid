@@ -11,12 +11,23 @@ export const getAreaWeather = async (area) => {
   if (cached) return cached;
 
   try {
-    const geoRes = await axios.get('https://geocoding-api.open-meteo.com/v1/search', {
-      params: { name: area, count: 1, language: 'en', format: 'json' },
-      timeout: 3000,
+    let geoRes = await axios.get('https://geocoding-api.open-meteo.com/v1/search', {
+      params: { name: area.trim(), count: 1, language: 'en', format: 'json' },
+      timeout: 10000,
     });
 
-    const place = geoRes.data.results?.[0];
+    let place = geoRes.data.results?.[0];
+
+    // Fallback: agar "Area, City" format ho to sirf City se search kare
+    if (!place && area.includes(',')) {
+      const city = area.split(',').pop().trim();
+      geoRes = await axios.get('https://geocoding-api.open-meteo.com/v1/search', {
+        params: { name: city, count: 1, language: 'en', format: 'json' },
+        timeout: 10000,
+      });
+      place = geoRes.data.results?.[0];
+    }
+
     if (!place) return { available: false, message: 'Forecast unavailable' };
 
     const forecastRes = await axios.get('https://api.open-meteo.com/v1/forecast', {
@@ -27,7 +38,7 @@ export const getAreaWeather = async (area) => {
         timezone: 'auto',
         forecast_days: 7,
       },
-      timeout: 3000,
+      timeout: 10000,
     });
 
     const d = forecastRes.data.daily;
@@ -48,7 +59,8 @@ export const getAreaWeather = async (area) => {
 
     weatherCache.set(key, result);
     return result;
-  } catch {
+  } catch (err) {
+    console.error('Weather error:', err.message);
     return { available: false, message: 'Forecast unavailable' };
   }
 };
