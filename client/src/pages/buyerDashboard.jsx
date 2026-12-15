@@ -173,8 +173,9 @@ export default function BuyerDashboard() {
                       </div>
                       <p className="flex items-center gap-1 text-sm text-slate-500">
                         <Clock className="h-3.5 w-3.5" />
-                        {o.pickupSlot ? new Date(o.pickupSlot.slotStart).toLocaleString() : 'No slot booked'}
-                      </p>
+                        {o.pickupSlot
+                          ? `${new Date(o.pickupSlot.slotStart).toLocaleDateString()} · ${new Date(o.pickupSlot.slotStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – ${new Date(o.pickupSlot.slotEnd).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                          : 'No slot booked'}                      </p>
                       <span className={`rounded-full px-3 py-1 font-data text-xs ${tone[o.status]}`}>{o.status}</span>
                     </div>
 
@@ -190,7 +191,7 @@ export default function BuyerDashboard() {
                               >
                                 {vendorSlots.map((s) => (
                                   <option key={s.id} value={s.id} disabled={s.bookedCount >= s.capacity}>
-                                    {new Date(s.slotStart).toLocaleString()} ({s.capacity - s.bookedCount} left)
+                                    {new Date(s.slotStart).toLocaleDateString()} · {new Date(s.slotStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – {new Date(s.slotEnd).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ({s.capacity - s.bookedCount} left)
                                   </option>
                                 ))}
                               </select>
